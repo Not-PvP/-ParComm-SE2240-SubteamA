@@ -2,7 +2,7 @@
 
 Plain-language reasons for our three strongest test designs. Every member should be able to explain these.
 
-## 1. The 12-hour expiry boundary (BVA-09 to BVA-13; TC-43, TC-44, TC-45, TC-41, TC-42)
+## 1. The 12-hour expiry boundary (BVA-06, EP-16, EP-17; TC-25, TC-23, TC-24)
 
 **The rule in the code.** When a guard makes a ticket, the app stores `expiresAt` = now + 12 hours (`lib/services/db.ts:86`). When a ticket is scanned, the app rejects it if `expiresAt <= now` (`lib/services/db.ts:127`).
 
@@ -16,11 +16,11 @@ Plain-language reasons for our three strongest test designs. Every member should
 
 We use 1 second because it is the smallest step a person can reason about. Firestore timestamps are finer, but a person cannot tell anything smaller apart.
 
-**Why we also have 11:30 and 12:30.** A person cannot scan at an exact second. So for hand testing we add values 30 minutes either side (TC-41, TC-42) that anyone can scan in time. We also check in the console that the seeded `expiresAt` values are exactly 1 second apart (TC-45). The exact-second check will be automated with a fixed clock in Formative 2.
+**What we run by hand.** A person cannot scan at an exact second. By hand we scan the 12:00:00 ticket (TC-25), which stays expired whenever it is scanned. We also scan one ticket from each side of the partition: a fresh ticket (TC-23, EP-16) and a 12:30 ticket (TC-24, EP-17). The 11:59:59 and 12:00:01 values need a fixed clock, so they are automated in Formative 2. The console check that the seeded `expiresAt` values are exactly 1 second apart is draft TC-45 in `extra-test-cases.md`.
 
 **What we found.** The edge is handled, but two partitions are not: a ticket with no `expiresAt` never expires (B-02), and an expired ticket blocks a car from exiting (B-01).
 
-## 2. The role redirect decision table (R1 to R4; TC-01, TC-02, TC-04, TC-08)
+## 2. The role redirect decision table (R1 to R4; TC-01, TC-02, TC-03, TC-05)
 
 **The rule in the code.** After "Log in", the app first asks Firebase whether the email and password are correct. If they are, it looks up the lower-cased email in a fixed list: `admin@cpu.edu.ph` goes to `/admin/dashboard`, `guard@cpu.edu.ph` goes to `/guard`, and anyone else gets "This account is not registered as guard or admin staff." (`src/app/(auth)/login-page/page.tsx:10-13, 30-44`).
 
@@ -32,17 +32,18 @@ We use 1 second because it is the smallest step a person can reason about. Fires
 
 **Why R4 matters most.** The happy paths (R2, R3) are the ones developers try themselves. R4, a real account that is not staff, is easy to forget, and it is where we found a bug: the app shows the message but leaves the user signed in (B-03). That is why we added the no-role seed account.
 
-**Why the upper-case email test (TC-03).** The code lower-cases the email before the lookup. Typing `GUARD@CPU.EDU.PH` checks that this works. Without it, a guard who types in capitals would be wrongly refused.
+**The upper-case email check (draft TC-03 in `extra-test-cases.md`).** The code lower-cases the email before the lookup. Typing `GUARD@CPU.EDU.PH` checks that this works. Without it, a guard who types in capitals would be wrongly refused. It was cut from the Formative 1 run, but it is a good candidate for automation.
 
-## 3. Plate number partitions and boundaries (EP-09 to EP-16, BVA-01 to BVA-06; TC-28 to TC-37)
+## 3. Plate number partitions and boundaries (EP-12 to EP-15, BVA-01, BVA-02; TC-16 to TC-21)
 
 **The rule in the code.** A plate must be exactly 3 letters, a dash and 4 digits (`/^[A-Z]{3}-[0-9]{4}$/`, `lib/plate.ts:24`). The input box also reformats every keystroke: it upper-cases, keeps only letters and digits, keeps the first 3 letters and the first 4 digits, and adds the dash (`lib/plate.ts:40-56`). The button stays disabled until the plate is complete (`generate/page.tsx:173`).
 
 **Why these partitions.** Equivalence partitioning says that inputs the code treats the same way need only one test each. From the code we see these groups:
 
-- Valid variants the code should normalise: exact `ABC1234`, lower case `abc1234`, a space instead of the dash `ABC 1234`. If one lower-case plate works, all lower-case plates work.
-- Invalid groups: too few digits, too few letters, characters outside A–Z/0–9 (`Ñ`), and empty. Each fails for a different reason, so each needs its own test.
-- The "wrong order" group (`1234ABC` pasted). The code turns it into `ABC-1234`, a plate the guard never typed. That is a suspected bug (B-07).
+- Valid: the exact format `ABC1234` (EP-12, TC-16).
+- Invalid groups: too few digits `ABC123` (EP-13, TC-17) and too few letters `AB1234` (EP-14, TC-19). Each fails for a different reason, so each needs its own test.
+- The "wrong order" group, `1234ABC` pasted (EP-15, TC-21). The code turns it into `ABC-1234`, a plate the guard never typed. That is a suspected bug (B-07).
+- Lower case, a space instead of the dash, characters outside A–Z/0–9 (`Ñ`) and empty input are further partitions. They were cut from the Formative 1 run and are in `extra-test-cases.md` (draft EP-10, EP-11, EP-14, EP-15).
 
 **Why these boundaries.** The format has two counts: 3 letters and 4 digits. For each count we test one below, exactly on, and one above:
 
@@ -51,4 +52,4 @@ We use 1 second because it is the smallest step a person can reason about. Fires
 
 The "above" values check that the box caps the input instead of accepting a 9-character plate.
 
-**Why some checks are not in the browser tests.** The `parsePlate` messages "Plate number is required." and "Plate number is too short." cannot appear in the UI, because the button is disabled first. We keep them as BVA-07 and BVA-08 for unit tests in Formative 2, and we can explain why they are not in the hand-run cases.
+**Why some checks are not in the browser tests.** The `parsePlate` messages "Plate number is required." and "Plate number is too short." cannot appear in the UI, because the button is disabled first. We keep them as draft BVA-07 and draft BVA-08 in `extra-test-cases.md` for unit tests in Formative 2, and we can explain why they are not in the hand-run cases.

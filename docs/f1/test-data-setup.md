@@ -11,7 +11,7 @@ Scope: login and roles, QR generator, guard dashboard. All data goes to the Fire
   - Login redirect: `ROLE_HOME` maps `admin@cpu.edu.ph` to `/admin/dashboard` and `guard@cpu.edu.ph` to `/guard` (`src/app/(auth)/login-page/page.tsx:10-13`, used at line 38).
   - Guard pages allow only `guard@cpu.edu.ph` (`src/app/(auth)/guard/page.tsx:29-31`, `components/RequireGuard.tsx:16`).
   - The admin dashboard allows only `admin@cpu.edu.ph` (`src/app/(auth)/admin/dashboard/page.tsx:69-72`).
-- So the guard account **must** be `guard@cpu.edu.ph` and the admin account **must** be `admin@cpu.edu.ph`. Any other email works as the "no role" account. We use `norole@cpu.edu.ph`.
+- So the guard account **must** be `guard@cpu.edu.ph` and the admin account **must** be `admin@cpu.edu.ph`. Any other email works as the "no role" account. We use `norole@test.com`.
 
 ### Firestore collections
 
@@ -34,7 +34,7 @@ SEED_GUARD_EMAIL="guard@cpu.edu.ph"
 SEED_GUARD_PASSWORD="<choose one, min 6 chars>"
 SEED_ADMIN_EMAIL="admin@cpu.edu.ph"
 SEED_ADMIN_PASSWORD="<choose one, min 6 chars>"
-SEED_NOROLE_EMAIL="norole@cpu.edu.ph"
+SEED_NOROLE_EMAIL="norole@test.com"
 SEED_NOROLE_PASSWORD="<choose one, min 6 chars>"
 ```
 
@@ -89,7 +89,7 @@ The script stops if the project id does not contain `test`, if the guard/admin e
 |---|---|---|
 | Guard | `guard@cpu.edu.ph` | `/guard` and all guard pages |
 | Admin | `admin@cpu.edu.ph` | `/admin/dashboard` |
-| No role | `norole@cpu.edu.ph` | none (valid credentials, no role) |
+| No role | `norole@test.com` | none (valid credentials, no role) |
 
 ### `parking_areas` (capacity 100, so percent full = `occupied`)
 
